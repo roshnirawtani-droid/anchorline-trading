@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Anchorline AI Pilot{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Anchorline Capital <small>AI news-driven paper-trading pilot</small></div>
+  {% if user %}<div>{{ user.username }} · <a href="/logout">Log out</a></div>{% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+<p class="note" style="margin-top:40px">Paper trading only: Alpaca paper account, no real money. A learning exercise, not investment advice.</p>
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

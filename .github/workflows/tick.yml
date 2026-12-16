@@ -1,0 +1,25 @@
+# Drives the pilot on Vercel: every 5 minutes, call the app's tick endpoint for each phase.
+# Needs two repository secrets: APP_URL (e.g. https://anchorline.vercel.app) and CRON_SECRET (same as on Vercel).
+# GitHub may delay scheduled runs by a few minutes; the app decides what is due on each call.
+name: pilot-tick
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: pilot-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Collect and analyse news
+        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=news" || echo "news phase failed"
+      - name: Trade, monitor and sync orders
+        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=trade" || echo "trade phase failed"
+      - name: Inbox and daily report
+        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=mail" || echo "mail phase failed"

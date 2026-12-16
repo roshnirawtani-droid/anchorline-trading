@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Owner summary · Anchorline AI Pilot{% endblock %}
+{% block content %}
+<h2>How the pilot portfolio is doing</h2>
+<div class="kpis">
+  <div class="kpi"><div class="label">Portfolio value</div><div class="value">{{ ov.equity|money }}</div><div class="sub">Started at {{ ov.starting_capital|money }}</div></div>
+  <div class="kpi"><div class="label">Total gain / loss</div><div class="value"><span class="{{ 'pos' if ov.total_pnl > 0 else ('neg' if ov.total_pnl < 0 else '') }}">{{ ov.total_pnl|money }}</span></div><div class="sub">{{ ov.return_pct|pct }} overall</div></div>
+  <div class="kpi"><div class="label">Completed trades</div><div class="value">{{ ov.completed_trades }}</div><div class="sub">{{ ov.open_positions }} positions open now</div></div>
+  <div class="kpi"><div class="label">Winning trades</div><div class="value">{{ ov.win_rate ~ '%' if ov.win_rate is not none else 'n/a' }}</div><div class="sub">Best {{ ov.best_trade|pct }} · worst {{ ov.worst_trade|pct }}</div></div>
+</div>
+<h2>Portfolio value over time</h2>
+{% with series=series, key='equity', label='Portfolio value' %}{% include "_chart.html" %}{% endwith %}
+<h2>Most recent completed trades</h2>
+<div class="card"><table>
+<tr><th>Stock</th><th>Sold</th><th class="num">Gain / loss</th><th class="num">Return</th><th>Bought because of</th></tr>
+{% for t in recent %}<tr><td><b>{{ t.ticker }}</b></td><td>{{ t.exit_at|ny }}</td><td class="num">{{ t.realized_pnl|money }}</td><td class="num">{{ t.return_pct|pct }}</td>
+<td>{% if t.news %}<a href="{{ t.news.url }}" target="_blank" rel="noopener">{{ t.news.headline[:100] }}</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="note">No completed trades yet.</td></tr>{% endfor %}
+</table></div>
+<p class="note">Every position is opened because of a specific news item, capped at 10% of the portfolio and sold within three trading days.</p>
+{% endblock %}

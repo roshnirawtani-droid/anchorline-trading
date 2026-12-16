@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ fv.family.name }} · Anchorline AI Pilot{% endblock %}
+{% block content %}
+<h2>{{ fv.family.name }}: your share of the pilot portfolio</h2>
+<p class="note">Your family holds {{ fv.family.allocation_pct }}% of the pooled pilot portfolio. Values below are your share of it.</p>
+<div class="kpis">
+  <div class="kpi"><div class="label">Your allocated capital</div><div class="value">{{ fv.allocated_capital|money }}</div></div>
+  <div class="kpi"><div class="label">Current value</div><div class="value">{{ fv.current_value|money }}</div></div>
+  <div class="kpi"><div class="label">Gain / loss</div><div class="value"><span class="{{ 'pos' if fv.pnl > 0 else ('neg' if fv.pnl < 0 else '') }}">{{ fv.pnl|money }}</span></div><div class="sub">{{ fv.return_pct|pct }}</div></div>
+  <div class="kpi"><div class="label">Completed trades</div><div class="value">{{ fv.completed_trades }}</div></div>
+</div>
+<h2>Your share over time</h2>
+{% with series=fv.series, key='value', label='Your share' %}{% include "_chart.html" %}{% endwith %}
+<h2>What your share is invested in now</h2>
+<div class="card"><table>
+<tr><th>Stock</th><th class="num">Your share of the shares</th><th class="num">Your share of the cost</th></tr>
+{% for h in fv.holdings %}<tr><td><b>{{ h.ticker }}</b></td><td class="num">{{ h.shares_equivalent }}</td><td class="num">{{ h.cost_basis_share|money }}</td></tr>
+{% else %}<tr><td colspan="3" class="note">All in cash right now.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

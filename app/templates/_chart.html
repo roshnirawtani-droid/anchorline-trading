@@ -1,0 +1,41 @@
+{# Single-series value-over-time line chart with crosshair tooltip and a table view.
+   Expects: series (list of {t, <key>}), key, label #}
+<div class="card">
+  <div class="chart-wrap"><canvas id="valueChart" aria-label="{{ label }} over time" role="img"></canvas></div>
+  {% if not series %}<p class="note">No portfolio snapshots yet. The chart fills in once the system has run during market hours.</p>{% endif %}
+  <details><summary class="note">Show as table</summary>
+    <table><tr><th>Time (UTC)</th><th class="num">{{ label }}</th></tr>
+    {% for p in series[-40:]|reverse %}<tr><td>{{ p.t[:16].replace('T',' ') }}</td><td class="num">{{ p[key]|money }}</td></tr>{% endfor %}
+    </table>
+  </details>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const data = {{ series|tojson }};
+  if (!data.length || !window.Chart) return;
+  const css = getComputedStyle(document.documentElement);
+  const color = css.getPropertyValue('--series-1').trim();
+  const ink2 = css.getPropertyValue('--ink-2').trim();
+  const grid = css.getPropertyValue('--line').trim();
+  const fmt = v => '$' + Number(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  new Chart(document.getElementById('valueChart'), {
+    type: 'line',
+    data: {
+      labels: data.map(p => new Date(p.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})),
+      datasets: [{ label: {{ label|tojson }}, data: data.map(p => p[{{ key|tojson }}]), borderColor: color, borderWidth: 2,
+                   pointRadius: 0, pointHoverRadius: 5, pointHoverBorderColor: css.getPropertyValue('--surface').trim(),
+                   pointHoverBorderWidth: 2, pointHoverBackgroundColor: color, tension: 0.15, fill: false }]
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.parsed.y) } } },
+      scales: {
+        x: { ticks: { color: ink2, maxTicksLimit: 8 }, grid: { display: false } },
+        y: { ticks: { color: ink2, callback: v => '$' + Number(v).toLocaleString() }, grid: { color: grid } }
+      }
+    }
+  });
+})();
+</script>

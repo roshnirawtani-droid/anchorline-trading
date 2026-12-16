@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% macro signed(v, fmt='money') -%}
+<span class="{{ 'pos' if (v or 0) > 0 else ('neg' if (v or 0) < 0 else '') }}">{{ v|money if fmt == 'money' else v|pct }}</span>
+{%- endmacro %}
+{% macro evidence(t) %}
+<details><summary>Evidence &amp; reasoning</summary>
+  {% if t.news %}
+  <div class="evidence">
+    <b>News:</b> <a href="{{ t.news.url }}" target="_blank" rel="noopener">{{ t.news.headline }}</a><br>
+    <span class="note">{{ t.news.source }} ({{ t.news.provider }}), published {{ t.news.published_at|ny }} · source trust at the time {{ '%.2f'|format(t.source_trust or 0) }}</span>
+  </div>
+  <div class="evidence">
+    <b>AI analysis</b> <span class="note">({{ t.analysis.model }}, {{ t.analysis.event_type }}, {{ t.analysis.sentiment }}, confidence {{ '%.2f'|format(t.analysis.confidence) }}, sector {{ t.analysis.sector }})</span><br>
+    {{ t.analysis.summary }}<br><b>Why:</b> {{ t.analysis.reasoning }}
+    {% if t.analysis.risks %}<br><b>Risks noted:</b> {{ t.analysis.risks|join('; ') }}{% endif %}
+  </div>
+  {% else %}<div class="evidence">No linked news (position found during reconciliation).</div>{% endif %}
+  {% if t.risk_checks %}<b>Risk checks</b>
+  <ul class="checks">{% for c in t.risk_checks %}<li class="{{ '' if c.passed else 'fail' }}">{{ '✓' if c.passed else '✗' }} {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul>{% endif %}
+  {% if t.exit_reason %}<div class="evidence"><b>Exit reason:</b> {{ t.exit_reason }}</div>{% endif %}
+</details>
+{% endmacro %}
+
+{% block title %}Karthik · Anchorline AI Pilot{% endblock %}
+{% block content %}
+<nav class="tabs note"><a href="#positions">Open positions</a><a href="#closed">Closed trades</a><a href="#signals">Proposals</a><a href="#rules">Rules</a><a href="#emails">Emails</a><a href="#costs">Costs</a><a href="#health">System</a><a href="/dashboard/anand">Owner view</a><a href="/dashboard/family?family_id=1">Family view</a></nav>
+<h2>Portfolio</h2>
+<div class="kpis">
+  <div class="kpi"><div class="label">Portfolio value</div><div class="value">{{ ov.equity|money }}</div><div class="sub">{{ signed(ov.return_pct, 'pct') }} since start ({{ ov.starting_capital|money }})</div></div>
+  <div class="kpi"><div class="label">Cash</div><div class="value">{{ ov.cash|money }}</div><div class="sub">Buying power {{ ov.buying_power|money }}</div></div>
+  <div class="kpi"><div class="label">Realised P&amp;L</div><div class="value">{{ signed(ov.realized_pnl) }}</div><div class="sub">Unrealised {{ signed(ov.unrealized_pnl) }}</div></div>
+  <div class="kpi"><div class="label">Completed trades</div><div class="value">{{ ov.completed_trades }} / {{ ov.target_trades }}</div><div class="sub">Win rate {{ ov.win_rate ~ '%' if ov.win_rate is not none else 'n/a' }}</div></div>
+  <div class="kpi"><div class="label">Open positions</div><div class="value">{{ ov.open_positions }}</div><div class="sub">As of {{ ov.as_of[:16].replace('T',' ') if ov.as_of else 'no snapshot yet' }} UTC</div></div>
+</div>
+<h2>Portfolio value over time</h2>
+{% with series=series, key='equity', label='Portfolio value' %}{% include "_chart.html" %}{% endwith %}
+
+<h2 id="positions">Open positions</h2>
+<div class="card"><table>
+<tr><th>Ticker</th><th class="num">Shares</th><th class="num">Entry</th><th>Entered</th><th>Must sell by</th><th>Status</th><th>Why</th></tr>
+{% for t in open_trades %}
+<tr><td><b>{{ t.ticker }}</b></td><td class="num">{{ t.qty or t.initial_qty }}</td><td class="num">{{ t.entry_price|money }}</td>
+<td>{{ t.entry_at|ny }}</td><td>{{ t.deadline_at|ny }}</td><td><span class="badge">{{ t.status }}</span></td><td>{{ evidence(t) }}</td></tr>
+{% else %}<tr><td colspan="7" class="note">No open positions.</td></tr>{% endfor %}
+</table></div>
+
+<h2 id="closed">Closed trades</h2>
+<div class="card"><table>
+<tr><th>Ticker</th><th class="num">Shares</th><th class="num">Entry</th><th class="num">Exit</th><th>Held</th><th class="num">P&amp;L</th><th class="num">Return</th><th>Why</th></tr>
+{% for t in closed_trades %}
+<tr><td><b>{{ t.ticker }}</b></td><td class="num">{{ t.initial_qty }}</td><td class="num">{{ t.entry_price|money }}</td><td class="num">{{ t.exit_price|money }}</td>
+<td>{{ t.entry_at|ny }} →<br>{{ t.exit_at|ny }}</td><td class="num">{{ signed(t.realized_pnl) }}</td><td class="num">{{ signed(t.return_pct, 'pct') }}</td><td>{{ evidence(t) }}</td></tr>
+{% else %}<tr><td colspan="8" class="note">No completed trades yet.</td></tr>{% endfor %}
+</table></div>
+
+<h2 id="signals">AI proposals and risk decisions (latest 60)</h2>
+<div class="card"><table>
+<tr><th>When</th><th>Ticker</th><th>Side</th><th class="num">Conf.</th><th class="num">Trust</th><th>Decision</th><th>News &amp; reasons</th></tr>
+{% for s in signals %}
+<tr><td>{{ s.created_at|ny }}</td><td><b>{{ s.ticker }}</b></td><td>{{ s.side }}</td><td class="num">{{ '%.2f'|format(s.confidence) }}</td><td class="num">{{ '%.2f'|format(s.source_trust) }}</td>
+<td><span class="badge {{ 'ok' if s.status in ['approved','executed'] else ('bad' if s.status == 'rejected' else '') }}">{{ s.status }}</span></td>
+<td><a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.headline[:110] }}</a> <span class="note">({{ s.source }})</span>
+{% if s.rejection_reasons %}<div class="note">{{ s.rejection_reasons }}</div>{% endif %}
+<details><summary class="note">AI reasoning &amp; checks</summary><div class="evidence">{{ s.reasoning }}</div>
+<ul class="checks">{% for c in s.risk_checks %}<li class="{{ '' if c.passed else 'fail' }}">{{ '✓' if c.passed else '✗' }} {{ c.name }}: {{ c.detail }}</li>{% endfor %}</ul></details></td></tr>
+{% else %}<tr><td colspan="7" class="note">No proposals yet.</td></tr>{% endfor %}
+</table></div>
+
+<div class="grid2">
+<div>
+<h2 id="rules">Active trading rules</h2>
+<div class="card"><table>
+<tr><th>Rule</th><th>Value</th><th>Meaning</th></tr>
+{% for k, v in rules.items() %}<tr><td>{{ k }}</td><td><b>{{ (v|join(', ') or '(none)') if v is iterable and v is not string else v }}</b></td><td class="note">{{ rule_specs[k].description }}</td></tr>{% endfor %}
+</table></div>
+</div>
+<div>
+<h2>Rule changes</h2>
+<div class="card"><table>
+<tr><th>When</th><th>Rule</th><th>Old → New</th><th>By</th></tr>
+{% for c in rule_changes %}<tr><td>{{ c.created_at|ny }}</td><td>{{ c.key }}</td><td>{{ c.old_value.v }} → <b>{{ c.new_value.v }}</b></td><td class="note">{{ c.changed_by }}<br>{{ c.reason }}</td></tr>
+{% else %}<tr><td colspan="4" class="note">No changes yet.</td></tr>{% endfor %}
+</table></div>
+<h2>News sources: learned trust</h2>
+<div class="card"><table>
+<tr><th>Source</th><th class="num">Trades</th><th class="num">Wins</th><th class="num">Avg return</th><th class="num">Trust</th></tr>
+{% for s in sources %}<tr><td>{{ s.source_key }}</td><td class="num">{{ s.trades }}</td><td class="num">{{ s.wins }}</td><td class="num">{{ '%+.2f'|format(s.total_return_pct / s.trades if s.trades else 0) }}%</td><td class="num">{{ '%.2f'|format(s.trust) }}</td></tr>
+{% else %}<tr><td colspan="5" class="note">Every source starts at 0.50 trust and is re-scored after each closed trade.</td></tr>{% endfor %}
+</table></div>
+</div>
+</div>
+
+<h2 id="emails">Emails (in and out)</h2>
+<div class="card"><table>
+<tr><th>When</th><th>Dir.</th><th>From / To</th><th>Subject</th><th>Status</th><th>Result</th></tr>
+{% for e in emails %}<tr><td>{{ e.created_at|ny }}</td><td>{{ e.direction }}</td><td>{{ e.from_addr if e.direction == 'in' else e.to_addr }}</td><td>{{ e.subject[:90] }}</td>
+<td><span class="badge">{{ e.status }}</span></td><td class="note">{% if e.result %}{% if e.result.applied %}Applied: {% for a in e.result.applied %}{{ a.key }} → {{ a.new }}; {% endfor %}{% endif %}{% if e.result.rejected %} Not applied: {% for a in e.result.rejected %}{{ a.key }} ({{ a.reason }}); {% endfor %}{% endif %}{{ e.result.clarification or e.result.reason or e.result.error or '' }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="note">No emails yet.</td></tr>{% endfor %}
+</table></div>
+
+<div class="grid2">
+<div>
+<h2 id="costs">Cost of running the system, per day</h2>
+<div class="card"><table>
+<tr><th>Day</th><th class="num">AI calls</th><th class="num">AI cost</th><th class="num">Hosting</th><th class="num">Total</th></tr>
+{% for c in costs %}<tr><td>{{ c.day }}</td><td class="num">{{ c.llm_calls }}</td><td class="num">${{ '%.4f'|format(c.llm) }}</td><td class="num">${{ '%.2f'|format(c.hosting) }}</td><td class="num"><b>${{ '%.2f'|format(c.total) }}</b></td></tr>
+{% else %}<tr><td colspan="5" class="note">No costs recorded yet.</td></tr>{% endfor %}
+</table>
+<p class="note">AI cost = tokens used × the configured price per million tokens. Alpaca, SEC EDGAR and market data are free.</p></div>
+</div>
+<div>
+<h2 id="health">System health &amp; automation</h2>
+<div class="card"><table>
+<tr><th>Job</th><th>Last run</th><th>Status</th><th class="num">Runs</th><th class="num">Errors</th></tr>
+{% for j in jobs %}<tr><td>{{ j.job_name }}</td><td>{{ j.last_finished|ny }}</td><td><span class="badge {{ 'ok' if j.last_status == 'ok' else ('bad' if j.last_status == 'error' else '') }}">{{ j.last_status }}</span></td><td class="num">{{ j.run_count }}</td><td class="num">{{ j.error_count }}</td></tr>
+{% else %}<tr><td colspan="5" class="note">No jobs have run yet.</td></tr>{% endfor %}
+</table>
+<p class="note">AI provider: {{ settings.llm_active_provider }} · Scheduler {{ 'on' if settings.scheduler_enabled else 'off' }} · Alpaca {{ 'connected (paper)' if settings.alpaca_configured else 'not configured' }} · Email {{ 'configured' if settings.email_configured else 'not configured' }}</p></div>
+</div>
+</div>
+
+<h2>Audit log (latest 60)</h2>
+<div class="card"><table>
+<tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr>
+{% for a in audit %}<tr><td>{{ a.created_at|ny }}</td><td>{{ a.actor }}</td><td><span class="{{ 'neg' if a.level == 'error' else '' }}">{{ a.action }}</span></td><td>{{ a.entity }} {{ a.entity_id }}</td><td class="note">{{ a.details|tojson|truncate(220) }}</td></tr>
+{% else %}<tr><td colspan="5" class="note">Nothing logged yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

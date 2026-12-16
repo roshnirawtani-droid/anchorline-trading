@@ -1,0 +1,44 @@
+# Render blueprint: one always-on web service (dashboards + scheduler) and one PostgreSQL database.
+# The web service must NOT be on the free plan: free services sleep after 15 idle minutes,
+# which would stop the scheduler. Use "starter" (always on).
+services:
+  - type: web
+    name: anchorline-trading
+    runtime: python
+    plan: starter
+    numInstances: 1          # exactly one instance, so jobs never run twice
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        fromDatabase:
+          name: anchorline-db
+          property: connectionString
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: ALPACA_API_KEY
+        sync: false
+      - key: ALPACA_SECRET_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: EMAIL_ADDRESS
+        sync: false
+      - key: EMAIL_PASSWORD
+        sync: false
+      - key: SEC_USER_AGENT
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: KARTHIK_PASSWORD
+        sync: false
+      - key: ANAND_PASSWORD
+        sync: false
+      - key: FAMILY_PASSWORD
+        sync: false
+databases:
+  - name: anchorline-db
+    plan: basic-256mb
