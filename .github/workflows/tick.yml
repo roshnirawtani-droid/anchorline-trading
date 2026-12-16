@@ -1,11 +1,13 @@
-# Drives the pilot on Vercel: every 5 minutes, call the app's tick endpoint for each phase.
+# Drives the pilot on Vercel. GitHub's scheduler is often late or skips short intervals, so each run
+# keeps going for about 50 minutes and calls the app every 5 minutes itself (news, trade, mail).
+# A new run is scheduled every 20 minutes; the concurrency group queues it behind the running one,
+# so there is no gap even when GitHub starts a run late. Public repos have unlimited Actions minutes.
 # Needs two repository secrets: APP_URL (e.g. https://anchorline.vercel.app) and CRON_SECRET (same as on Vercel).
-# GitHub may delay scheduled runs by a few minutes; the app decides what is due on each call.
 name: pilot-tick
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/20 * * * *"
   workflow_dispatch:
     inputs:
       send_report_now:
@@ -20,23 +22,26 @@ concurrency:
 jobs:
   tick:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 58
     env:
       APP_URL: ${{ secrets.APP_URL }}
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
-      - name: Collect and analyse news
-        run: |
-          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=news"
-      - name: Trade, monitor and sync orders
-        if: always()
-        run: |
-          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=trade"
-      - name: Inbox and daily report
-        if: always()
-        run: |
-          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=mail"
       - name: Send the daily report now (manual runs only)
-        if: always() && inputs.send_report_now
+        if: inputs.send_report_now
         run: |
           curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=report"
+      - name: Run the pilot every 5 minutes for about 50 minutes
+        run: |
+          call() {
+            echo "== $(date -u +%H:%M:%S) phase=$1"
+            curl -sS --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=$1" || echo "phase $1 failed"
+            echo
+          }
+          start=$(date +%s)
+          while [ $(( $(date +%s) - start )) -lt 2700 ]; do
+            loop=$(date +%s)
+            call news; call trade; call mail
+            wait=$(( 300 - ($(date +%s) - loop) ))
+            if [ $wait -gt 0 ]; then sleep $wait; fi
+          done
