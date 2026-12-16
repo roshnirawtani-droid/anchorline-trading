@@ -194,7 +194,8 @@ def _family_for(user: User, db: Session, family_id: int | None) -> Family:
 @router.get("/dashboard/family", response_class=HTMLResponse)
 def family_dashboard(request: Request, family_id: int | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)):
     fam = _family_for(user, db, family_id)
-    return templates.TemplateResponse(request, "family.html", {"user": user, "fv": family_view(db, fam)})
+    families = db.query(Family).order_by(Family.id).all() if user.role == "karthik" else []
+    return templates.TemplateResponse(request, "family.html", {"user": user, "fv": family_view(db, fam), "families": families})
 
 
 # ------------------------------------------------------------------ JSON API

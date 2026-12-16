@@ -124,6 +124,9 @@ button.run { width: auto; margin-top: 0; padding: 8px 16px; }
   background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
 }
 .login .chips button:hover { border-color: var(--accent); }
+.login .chips.fam { margin-top: 8px; gap: 6px; }
+.login .chips.fam button { min-width: 38px; padding: 6px 0; text-align: center; }
+.famnav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .error { color: var(--critical); }
 
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }

@@ -15,7 +15,10 @@
   <div class="chips">
     <button type="button" data-name="Karthik">Karthik</button>
     <button type="button" data-name="Anand">Anand</button>
-    <button type="button" data-name="Family 1">Family 1</button>
+  </div>
+  <p class="note" style="margin:14px 0 0">Families ({{ families|length }}):</p>
+  <div class="chips fam">
+    {% for f in families %}{% set n = f.username[6:]|int %}<button type="button" data-name="Family {{ n }}">{{ n }}</button>{% endfor %}
   </div>
   <p class="note">No password needed. <b>Karthik</b> (investment head) sees everything, including daily running costs.
   <b>Anand</b> (owner) sees the summary. Families enter <b>Family 1</b> to <b>Family {{ families|length }}</b> and see only their own share.</p>

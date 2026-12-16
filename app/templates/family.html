@@ -2,6 +2,10 @@
 {% block title %}{{ fv.family.name }} · Anchorline AI Pilot{% endblock %}
 {% block subtitle %}Your family's share of the pilot portfolio.{% endblock %}
 {% block content %}
+{% if families %}
+<div class="famnav">{% for f in families %}<a class="pill {{ 'lime' if f.id == fv.family.id }}" href="/dashboard/family?family_id={{ f.id }}">Family {{ f.id }}</a>{% endfor %}</div>
+<p class="note">Karthik's view: pick any of the {{ families|length }} families. Each family only ever sees its own page.</p>
+{% endif %}
 <h2 style="margin-top:0">{{ fv.family.name }}: your share of the pilot portfolio</h2>
 <p class="note">Your family holds {{ fv.family.allocation_pct }}% of the pooled pilot portfolio. Values below are your share of it.</p>
 <div class="kpis">
