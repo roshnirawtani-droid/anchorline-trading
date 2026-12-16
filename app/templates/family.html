@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ fv.family.name }} · Anchorline AI Pilot{% endblock %}
+{% block subtitle %}Your family's share of the pilot portfolio.{% endblock %}
 {% block content %}
-<h2>{{ fv.family.name }}: your share of the pilot portfolio</h2>
+<h2 style="margin-top:0">{{ fv.family.name }}: your share of the pilot portfolio</h2>
 <p class="note">Your family holds {{ fv.family.allocation_pct }}% of the pooled pilot portfolio. Values below are your share of it.</p>
 <div class="kpis">
   <div class="kpi"><div class="label">Your allocated capital</div><div class="value">{{ fv.allocated_capital|money }}</div></div>

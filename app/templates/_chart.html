@@ -25,7 +25,8 @@
       labels: data.map(p => new Date(p.t).toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'})),
       datasets: [{ label: {{ label|tojson }}, data: data.map(p => p[{{ key|tojson }}]), borderColor: color, borderWidth: 2,
                    pointRadius: 0, pointHoverRadius: 5, pointHoverBorderColor: css.getPropertyValue('--surface').trim(),
-                   pointHoverBorderWidth: 2, pointHoverBackgroundColor: color, tension: 0.15, fill: false }]
+                   pointHoverBorderWidth: 2, pointHoverBackgroundColor: color, tension: 0.25, fill: true,
+                   backgroundColor: (ctx) => { const a = ctx.chart.chartArea; if (!a) return 'transparent'; const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, 'rgba(212,245,60,.22)'); g.addColorStop(1, 'rgba(212,245,60,0)'); return g; } }]
     },
     options: {
       maintainAspectRatio: false,

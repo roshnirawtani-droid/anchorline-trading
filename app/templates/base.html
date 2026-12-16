@@ -7,14 +7,62 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand">Anchorline Capital <small>AI news-driven paper-trading pilot</small></div>
-  {% if user %}<div>{{ user.username }} · <a href="/logout">Log out</a></div>{% endif %}
-</header>
-<main>
-{% block content %}{% endblock %}
-<p class="note" style="margin-top:40px">Paper trading only: Alpaca paper account, no real money. A learning exercise, not investment advice.</p>
-</main>
+{% if user %}
+{% set path = request.url.path if request else '' %}
+{% set display = 'Karthik' if user.role == 'karthik' else ('Mr Anand' if user.role == 'anand' else (user.family.name if user.family else user.username)) %}
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mark">A</span> Anchorline</div>
+    {% if user.role == 'karthik' %}
+      <div class="group">Main</div>
+      <a class="item {{ 'active' if path == '/dashboard/karthik' }}" href="/dashboard/karthik#top"><span class="ico">▦</span> Dashboard</a>
+      <a class="item" href="/dashboard/karthik#positions"><span class="ico">◷</span> Open positions</a>
+      <a class="item" href="/dashboard/karthik#closed"><span class="ico">✓</span> Closed trades</a>
+      <a class="item" href="/dashboard/karthik#signals"><span class="ico">✦</span> AI proposals</a>
+      <div class="group">Control</div>
+      <a class="item" href="/dashboard/karthik#rules"><span class="ico">⚖</span> Rules</a>
+      <a class="item" href="/dashboard/karthik#emails"><span class="ico">✉</span> Emails</a>
+      <a class="item" href="/dashboard/karthik#costs"><span class="ico">$</span> Costs</a>
+      <a class="item" href="/dashboard/karthik#health"><span class="ico">⚙</span> System</a>
+      <div class="group">Other views</div>
+      <a class="item {{ 'active' if path == '/dashboard/anand' }}" href="/dashboard/anand"><span class="ico">◎</span> Owner view</a>
+      <a class="item {{ 'active' if path == '/dashboard/family' }}" href="/dashboard/family?family_id=1"><span class="ico">⌂</span> Family view</a>
+    {% elif user.role == 'anand' %}
+      <div class="group">Main</div>
+      <a class="item active" href="/dashboard/anand"><span class="ico">▦</span> Summary</a>
+    {% else %}
+      <div class="group">Main</div>
+      <a class="item active" href="/dashboard/family"><span class="ico">⌂</span> My share</a>
+    {% endif %}
+    <div class="promo"><b>Paper trading only</b>Alpaca paper account. No real money is ever used.</div>
+    <div class="foot"><span><b>{{ display }}</b></span><a href="/logout">Log out</a></div>
+  </aside>
+  <div class="content">
+    <header class="top" id="top">
+      <div>
+        <h1><span id="greet">Hello</span>, {{ display }}</h1>
+        <div class="sub">{% block subtitle %}Here's what's happening with the pilot portfolio.{% endblock %}</div>
+      </div>
+      <div class="actions">
+        <span class="pill"><span class="dot"></span> Live · Alpaca paper</span>
+        {% block actions %}{% endblock %}
+      </div>
+    </header>
+    <main>
+      {% block content %}{% endblock %}
+      <p class="note footnote">Paper trading only: Alpaca paper account, no real money. A learning exercise, not investment advice.</p>
+    </main>
+  </div>
+</div>
+<script>
+(function () {
+  var h = new Date().getHours();
+  document.getElementById('greet').textContent = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
+})();
+</script>
+{% else %}
+<div class="login-page">{% block content_noauth %}{% endblock %}</div>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

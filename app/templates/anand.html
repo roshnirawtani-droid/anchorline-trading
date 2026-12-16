@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Owner summary · Anchorline AI Pilot{% endblock %}
+{% block subtitle %}A summary of how the pilot portfolio is doing.{% endblock %}
 {% block content %}
-<h2>How the pilot portfolio is doing</h2>
+<h2 style="margin-top:0">How the pilot portfolio is doing</h2>
 <div class="kpis">
   <div class="kpi"><div class="label">Portfolio value</div><div class="value">{{ ov.equity|money }}</div><div class="sub">Started at {{ ov.starting_capital|money }}</div></div>
   <div class="kpi"><div class="label">Total gain / loss</div><div class="value"><span class="{{ 'pos' if ov.total_pnl > 0 else ('neg' if ov.total_pnl < 0 else '') }}">{{ ov.total_pnl|money }}</span></div><div class="sub">{{ ov.return_pct|pct }} overall</div></div>

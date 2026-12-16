@@ -22,9 +22,9 @@
 {% endmacro %}
 
 {% block title %}Karthik · Anchorline AI Pilot{% endblock %}
+{% block subtitle %}Everything the system is doing: trades, AI reasoning, rules, emails and costs.{% endblock %}
 {% block content %}
-<nav class="tabs note"><a href="#positions">Open positions</a><a href="#closed">Closed trades</a><a href="#signals">Proposals</a><a href="#rules">Rules</a><a href="#emails">Emails</a><a href="#costs">Costs</a><a href="#health">System</a><a href="/dashboard/anand">Owner view</a><a href="/dashboard/family?family_id=1">Family view</a></nav>
-<h2>Portfolio</h2>
+<h2 style="margin-top:0">Portfolio</h2>
 <div class="kpis">
   <div class="kpi"><div class="label">Portfolio value</div><div class="value">{{ ov.equity|money }}</div><div class="sub">{{ signed(ov.return_pct, 'pct') }} since start ({{ ov.starting_capital|money }})</div></div>
   <div class="kpi"><div class="label">Cash</div><div class="value">{{ ov.cash|money }}</div><div class="sub">Buying power {{ ov.buying_power|money }}</div></div>

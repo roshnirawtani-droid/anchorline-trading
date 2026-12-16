@@ -1,21 +1,37 @@
 {% extends "base.html" %}
-{% block content %}
+{% block content_noauth %}
 {% if open_access %}
-<form class="login" method="post" action="/login/open">
-  <h2 style="margin-top:0">Enter your name</h2>
+<form class="login" method="post" action="/login/open" id="loginForm">
+  <div class="brand"><span class="mark">A</span> Anchorline Capital</div>
+  <h2>Enter your name</h2>
+  <p class="note" style="margin:0">AI news-driven paper-trading pilot</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <label>Name<input name="username" list="names" autocomplete="off" required autofocus placeholder="e.g. Karthik, Anand or Family 3"></label>
+  <label>Name<input name="username" id="nameInput" list="names" autocomplete="off" required autofocus placeholder="e.g. Karthik, Anand or Family 3"></label>
   <datalist id="names">
     <option value="Karthik"><option value="Anand">
     {% for f in families %}<option value="{{ f.username }}">{{ f.name }}</option>{% endfor %}
   </datalist>
   <button type="submit">Open my dashboard</button>
+  <div class="chips">
+    <button type="button" data-name="Karthik">Karthik</button>
+    <button type="button" data-name="Anand">Anand</button>
+    <button type="button" data-name="Family 1">Family 1</button>
+  </div>
   <p class="note">No password needed. <b>Karthik</b> (investment head) sees everything, including daily running costs.
   <b>Anand</b> (owner) sees the summary. Families enter <b>Family 1</b> to <b>Family {{ families|length }}</b> and see only their own share.</p>
 </form>
+<script>
+document.querySelectorAll('.chips button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.getElementById('nameInput').value = b.dataset.name;
+    document.getElementById('loginForm').submit();
+  });
+});
+</script>
 {% else %}
 <form class="login" method="post" action="/login">
-  <h2 style="margin-top:0">Sign in</h2>
+  <div class="brand"><span class="mark">A</span> Anchorline Capital</div>
+  <h2>Sign in</h2>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <label>Username<input name="username" autocomplete="username" required></label>
   <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
