@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      send_report_now:
+        description: "Also send the daily report email now (for testing)"
+        type: boolean
+        default: false
 
 concurrency:
   group: pilot-tick
@@ -31,3 +36,7 @@ jobs:
         if: always()
         run: |
           curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=mail"
+      - name: Send the daily report now (manual runs only)
+        if: always() && inputs.send_report_now
+        run: |
+          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=report"

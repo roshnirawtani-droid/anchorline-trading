@@ -61,6 +61,8 @@ def run_tick(phase: str, now: datetime | None = None) -> dict:
         ran["record_costs"] = scheduler.job_daily_costs()
         if weekday and REPORT_WINDOW[0] <= ny.time() <= REPORT_WINDOW[1] and not report_sent_today(now):
             ran["daily_report"] = scheduler.job_daily_report()
+    elif phase == "report":  # manual send, e.g. to test email delivery (still needs the cron secret)
+        ran["daily_report"] = scheduler.job_daily_report()
     else:
         raise ValueError(f"unknown phase {phase!r}")
     return {"phase": phase, "ny_time": ny.strftime("%a %H:%M ET"), "ran": {k: str(v)[:300] for k, v in ran.items()}}
