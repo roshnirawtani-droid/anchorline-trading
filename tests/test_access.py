@@ -110,3 +110,25 @@ def test_unauthorised_mail_content_is_not_kept():
     finally:
         db.rollback()
         db.close()
+
+
+def _ctx(conf, **kw):
+    from datetime import datetime, timedelta
+    from app.risk import RiskContext
+    from app.rules import RULE_SPECS
+    now = datetime(2026, 12, 17, 16, 0)
+    base = dict(rules={k: v.default for k, v in RULE_SPECS.items()}, now=now, ticker="ABC", confidence=conf,
+                source_trust=0.5, sector="technology", has_evidence=True, news_published_at=now - timedelta(hours=1),
+                price=50.0, move_pct=1.0, asset_tradable=True, market_open=True, equity=100000, cash=90000,
+                last_equity=100000, deadline_if_opened=now + timedelta(days=2))
+    base.update(kw)
+    return RiskContext(**base)
+
+
+def test_confidence_tiers():
+    from app.risk import evaluate_buy
+    assert evaluate_buy(_ctx(0.8, move_pct=-2.0)).approved            # high: no extra verification
+    assert evaluate_buy(_ctx(0.65)).approved                          # medium + verified
+    d = evaluate_buy(_ctx(0.65, move_pct=-1.0))                       # medium, market contradicts
+    assert not d.approved and d.retryable and "market does not confirm" in d.reasons
+    assert not evaluate_buy(_ctx(0.5)).approved                       # low: no trade

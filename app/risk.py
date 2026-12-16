@@ -16,7 +16,13 @@ from app.rules import TICKER_RE
 RETRYABLE = {
     "market_open", "trading_not_paused", "buying_not_paused", "max_open_positions",
     "max_new_trades_per_day", "daily_loss_breaker", "cash_available", "time_before_deadline",
+    "medium_confidence_verification",  # the market may confirm the news later while it is still fresh
 }
+
+# Extra evidence a medium-confidence proposal needs before it may trade.
+MEDIUM_MIN_TRUST = 0.5        # source trust at least neutral
+MEDIUM_MAX_NEWS_AGE_H = 6.0   # news still very fresh
+MEDIUM_MIN_MOVE_PCT = 0.0     # price is not falling today, so the market is not contradicting the news
 
 SLIPPAGE_BUFFER = 1.02  # assume a market order may fill up to 2% above the last price
 
@@ -90,7 +96,24 @@ def evaluate_buy(ctx: RiskContext) -> RiskDecision:
         detail = "ok" if ok else f"sector '{ctx.sector}' is blocked"
     check("sector_permitted", ok, detail)
 
-    check("min_confidence", ctx.confidence >= r["min_confidence"], f"AI confidence {ctx.confidence:.2f} vs minimum {r['min_confidence']:.2f}")
+    # Confidence tiers: high = eligible; medium = eligible only after extra verification; low = no trade.
+    high = max(r.get("high_confidence", r["min_confidence"]), r["min_confidence"])
+    tier = "high" if ctx.confidence >= high else ("medium" if ctx.confidence >= r["min_confidence"] else "low")
+    check("min_confidence", tier != "low",
+          f"AI confidence {ctx.confidence:.2f} is {tier} (low < {r['min_confidence']:.2f} = no trade; high >= {high:.2f} = eligible; in between = verify)")
+    if tier == "medium":
+        age = (ctx.now - ctx.news_published_at).total_seconds() / 3600
+        problems = []
+        if ctx.source_trust < MEDIUM_MIN_TRUST:
+            problems.append(f"source trust {ctx.source_trust:.2f} < {MEDIUM_MIN_TRUST}")
+        if age > MEDIUM_MAX_NEWS_AGE_H:
+            problems.append(f"news {age:.1f}h old > {MEDIUM_MAX_NEWS_AGE_H:.0f}h")
+        if ctx.move_pct is None:
+            problems.append("no price data to confirm the news")
+        elif ctx.move_pct < MEDIUM_MIN_MOVE_PCT:
+            problems.append(f"price down {ctx.move_pct:+.2f}% today, market does not confirm")
+        check("medium_confidence_verification", not problems,
+              "verified: trusted source, fresh news, market not contradicting it" if not problems else "; ".join(problems))
     check("min_source_trust", ctx.source_trust >= r["min_source_trust"], f"source trust {ctx.source_trust:.2f} vs minimum {r['min_source_trust']:.2f}")
 
     age_h = (ctx.now - ctx.news_published_at).total_seconds() / 3600
