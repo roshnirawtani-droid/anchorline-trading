@@ -265,8 +265,8 @@ def api_cron_tick(request: Request, phase: str = "news"):
     given = request.headers.get("authorization", "")
     if not hmac.compare_digest(given.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(status_code=401, detail="bad cron secret")
-    if phase not in {"news", "trade", "mail"}:
-        raise HTTPException(status_code=400, detail="phase must be news, trade or mail")
+    if phase not in {"news", "trade", "mail", "report"}:
+        raise HTTPException(status_code=400, detail="phase must be news, trade, mail or report")
     return run_tick(phase)
 
 
