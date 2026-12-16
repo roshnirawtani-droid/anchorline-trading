@@ -35,7 +35,7 @@
       <a class="item active" href="/dashboard/family"><span class="ico">⌂</span> My share</a>
     {% endif %}
     <div class="promo"><b>Paper trading only</b>Alpaca paper account. No real money is ever used.</div>
-    <div class="foot"><span><b>{{ display }}</b></span><a href="/logout">Log out</a></div>
+    <div class="foot"><span><b>{{ display }}</b></span><a href="/logout">Switch user</a></div>
   </aside>
   <div class="content">
     <header class="top" id="top">
@@ -45,6 +45,7 @@
       </div>
       <div class="actions">
         <span class="pill"><span class="dot"></span> Live · Alpaca paper</span>
+        <a class="pill lime" href="/logout" title="Go back to the name page to open Karthik, Anand or a family">⇄ Switch user</a>
         {% block actions %}{% endblock %}
       </div>
     </header>
