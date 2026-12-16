@@ -15,16 +15,34 @@
   <div class="chips">
     <button type="button" data-name="Karthik">Karthik</button>
     <button type="button" data-name="Anand">Anand</button>
-  </div>
-  <p class="note" style="margin:14px 0 0">Families ({{ families|length }}):</p>
-  <div class="chips fam">
-    {% for f in families %}{% set n = f.username[6:]|int %}<button type="button" data-name="Family {{ n }}">{{ n }}</button>{% endfor %}
+    <button type="button" id="famToggle">Family login</button>
   </div>
   <p class="note">No password needed. <b>Karthik</b> (investment head) sees everything, including daily running costs.
   <b>Anand</b> (owner) sees the summary. Families enter <b>Family 1</b> to <b>Family {{ families|length }}</b> and see only their own share.</p>
 </form>
+<form class="login" method="post" action="/login/open" id="famForm" hidden>
+  <div class="brand"><span class="mark">A</span> Anchorline Capital</div>
+  <h2>Family login</h2>
+  <p class="note" style="margin:0">Type your family number to see your own share of the portfolio.</p>
+  <label>Family number (1 to {{ families|length }})<input id="famNo" type="number" min="1" max="{{ families|length }}" inputmode="numeric" required placeholder="e.g. 3"></label>
+  <input type="hidden" name="username" id="famName">
+  <button type="submit">Open my family dashboard</button>
+  <div class="chips"><button type="button" id="famBack">← Back</button></div>
+</form>
 <script>
-document.querySelectorAll('.chips button').forEach(function (b) {
+(function () {
+  var main = document.getElementById('loginForm'), fam = document.getElementById('famForm');
+  document.getElementById('famToggle').addEventListener('click', function () {
+    main.hidden = true; fam.hidden = false; document.getElementById('famNo').focus();
+  });
+  document.getElementById('famBack').addEventListener('click', function () {
+    fam.hidden = true; main.hidden = false;
+  });
+  fam.addEventListener('submit', function () {
+    document.getElementById('famName').value = 'Family ' + document.getElementById('famNo').value;
+  });
+})();
+document.querySelectorAll('#loginForm .chips button[data-name]').forEach(function (b) {
   b.addEventListener('click', function () {
     document.getElementById('nameInput').value = b.dataset.name;
     document.getElementById('loginForm').submit();
