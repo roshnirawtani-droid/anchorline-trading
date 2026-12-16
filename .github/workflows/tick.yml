@@ -16,10 +16,18 @@ jobs:
   tick:
     runs-on: ubuntu-latest
     timeout-minutes: 6
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
       - name: Collect and analyse news
-        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=news" || echo "news phase failed"
+        run: |
+          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=news"
       - name: Trade, monitor and sync orders
-        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=trade" || echo "trade phase failed"
+        if: always()
+        run: |
+          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=trade"
       - name: Inbox and daily report
-        run: curl -sS --max-time 75 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick?phase=mail" || echo "mail phase failed"
+        if: always()
+        run: |
+          curl -sS --fail-with-body --max-time 75 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?phase=mail"
