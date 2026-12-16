@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -74,16 +75,25 @@ def complete_json(system: str, user: str, max_tokens: int = 900) -> LLMResult:
             gen: dict = {"responseMimeType": "application/json", "temperature": 0.1, "maxOutputTokens": max(max_tokens, 1024)}
             if "flash" in s.gemini_model:
                 gen["thinkingConfig"] = {"thinkingBudget": 0}  # plain JSON answer, no hidden reasoning tokens
-            r = httpx.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_model}:generateContent",
-                headers={"x-goog-api-key": s.gemini_api_key},
-                json={
-                    "systemInstruction": {"parts": [{"text": system}]},
-                    "contents": [{"role": "user", "parts": [{"text": user}]}],
-                    "generationConfig": gen,
-                },
-                timeout=60.0,
-            )
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.gemini_model}:generateContent"
+            payload = {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": gen,
+            }
+            # Keep each call well inside a serverless function's time limit.
+            timeout = 25.0 if s.serverless else 60.0
+            r = None
+            for attempt in range(2):
+                r = httpx.post(url, headers={"x-goog-api-key": s.gemini_api_key}, json=payload, timeout=timeout)
+                if r.status_code == 400 and "thinkingConfig" in gen:
+                    # some models reject a thinking budget: ask again without it
+                    gen.pop("thinkingConfig")
+                    continue
+                if r.status_code in (429, 500, 503) and attempt == 0:
+                    time.sleep(2)  # model briefly overloaded: one retry
+                    continue
+                break
             r.raise_for_status()
             body = r.json()
             cands = body.get("candidates") or []

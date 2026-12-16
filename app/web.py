@@ -1,6 +1,7 @@
 """Dashboard pages and JSON API. Every route checks the user's role on the server."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
@@ -73,16 +74,52 @@ def jsonable(obj):
 
 
 # ------------------------------------------------------------------ auth pages
+def _login_context(db: Session, error: str | None = None) -> dict:
+    ctx: dict = {"error": error, "open_access": config.settings.open_access, "families": []}
+    if config.settings.open_access:
+        users = db.query(User).filter(User.role == "family").order_by(User.username).all()
+        ctx["families"] = [{"username": u.username, "name": u.family.name if u.family else u.username} for u in users]
+    return ctx
+
+
 @router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request):
-    return templates.TemplateResponse(request, "login.html", {"error": None})
+def login_page(request: Request, db: Session = Depends(get_db)):
+    return templates.TemplateResponse(request, "login.html", _login_context(db))
+
+
+@router.post("/login/open")
+def login_open(request: Request, username: str = Form(...), db: Session = Depends(get_db)):
+    """Name-only entry to a view, only when OPEN_ACCESS is on.
+
+    Accepts the login name (karthik, anand, family01..), "Mr Anand", or a family's name.
+    """
+    if not config.settings.open_access:
+        raise HTTPException(status_code=404)
+    name = " ".join(username.strip().lower().split())
+    for prefix in ("mr ", "mr. ", "ms ", "mrs "):
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+    m = re.fullmatch(r"family\s*#?\s*0*(\d{1,2})", name)
+    if m:  # "family 1", "Family1", "family 01" -> family01
+        name = f"family{int(m.group(1)):02d}"
+    user = db.query(User).filter(User.username == name.replace(" ", "")).first()
+    if not user:
+        fam = db.query(Family).filter(Family.name.ilike(name)).first()
+        if fam:
+            user = db.query(User).filter(User.family_id == fam.id).first()
+    if not user:
+        msg = "We don't recognise that name. Try Karthik, Anand, or your family login such as family03."
+        return templates.TemplateResponse(request, "login.html", _login_context(db, msg), status_code=404)
+    request.session.clear()
+    request.session["user_id"] = user.id
+    return RedirectResponse("/", status_code=303)
 
 
 @router.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == username.strip().lower()).first()
     if not user or not verify_password(password, user.password_hash):
-        return templates.TemplateResponse(request, "login.html", {"error": "Wrong username or password."}, status_code=401)
+        return templates.TemplateResponse(request, "login.html", _login_context(db, "Wrong username or password."), status_code=401)
     request.session.clear()
     request.session["user_id"] = user.id
     return RedirectResponse("/", status_code=303)
@@ -237,6 +274,8 @@ def api_cron_tick(request: Request, phase: str = "news"):
 def api_run_job(name: str, user: User = Depends(KARTHIK)):
     from app.scheduler import JOBS
 
+    if config.settings.open_access:
+        raise HTTPException(status_code=403, detail="manual job runs are switched off while dashboards are open to everyone")
     if name not in JOBS:
         raise HTTPException(status_code=404, detail="unknown job")
     return {"job": name, "result": str(JOBS[name]())}

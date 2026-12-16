@@ -44,8 +44,10 @@ def check_settings():
     need = {
         "ALPACA_API_KEY": s.alpaca_api_key, "ALPACA_SECRET_KEY": s.alpaca_secret_key,
         "EMAIL_ADDRESS": s.email_address, "EMAIL_PASSWORD": s.email_password,
-        "KARTHIK_PASSWORD": s.karthik_password, "ANAND_PASSWORD": s.anand_password, "FAMILY_PASSWORD": s.family_password,
     }
+    if not s.open_access:
+        need.update({"KARTHIK_PASSWORD": s.karthik_password, "ANAND_PASSWORD": s.anand_password,
+                     "FAMILY_PASSWORD": s.family_password})
     missing = [k for k, v in need.items() if not v]
     if s.llm_active_provider == "rules":
         missing.append("GEMINI_API_KEY (or OPENAI_API_KEY / ANTHROPIC_API_KEY)")

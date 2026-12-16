@@ -51,3 +51,48 @@ def test_karthik_full_access(client):
     assert client.get("/dashboard/karthik").status_code == 200
     assert client.get("/dashboard/family?family_id=7").status_code == 200
     assert client.get("/api/trades").status_code == 200
+
+
+@pytest.fixture()
+def open_client(db, monkeypatch):
+    from app import config
+    from app.main import create_app
+
+    monkeypatch.setattr(config.settings, "open_access", True)
+    with TestClient(create_app()) as c:
+        yield c
+
+
+def test_open_access_off_by_default(client):
+    assert client.post("/login/open", data={"username": "karthik"}).status_code == 404
+
+
+def test_open_access_name_opens_the_right_view(open_client):
+    page = open_client.get("/login").text
+    assert "Enter your name" in page and "Family 14" in page
+    r = open_client.post("/login/open", data={"username": "Mr Anand"}, follow_redirects=False)
+    assert r.status_code == 303
+    assert open_client.get("/", follow_redirects=False).headers["location"] == "/dashboard/anand"
+    assert open_client.get("/dashboard/karthik").status_code == 403
+
+
+def test_open_access_family_still_isolated(open_client):
+    assert open_client.post("/login/open", data={"username": "FAMILY03"}, follow_redirects=False).status_code == 303
+    assert open_client.get("/api/family/me").json()["family"]["id"] == 3
+    assert open_client.get("/api/family/4").status_code == 403
+    assert open_client.get("/api/overview").status_code == 403
+
+
+def test_open_access_unknown_name_and_no_job_runs(open_client):
+    assert open_client.post("/login/open", data={"username": "someone"}).status_code == 404
+    open_client.post("/login/open", data={"username": "karthik"})
+    assert open_client.get("/dashboard/karthik").status_code == 200
+    assert open_client.post("/api/jobs/snapshot/run").status_code == 403
+
+
+def test_open_access_family_number_forms(open_client):
+    for name, fid in [("family 1", 1), ("Family1", 1), ("family 01", 1), ("Family 14", 14)]:
+        open_client.cookies.clear()
+        assert open_client.post("/login/open", data={"username": name}, follow_redirects=False).status_code == 303, name
+        assert open_client.get("/api/family/me").json()["family"]["id"] == fid
+    assert open_client.post("/login/open", data={"username": "family 15"}).status_code == 404

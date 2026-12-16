@@ -1,5 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
+{% if open_access %}
+<form class="login" method="post" action="/login/open">
+  <h2 style="margin-top:0">Enter your name</h2>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <label>Name<input name="username" list="names" autocomplete="off" required autofocus placeholder="e.g. Karthik, Anand or Family 3"></label>
+  <datalist id="names">
+    <option value="Karthik"><option value="Anand">
+    {% for f in families %}<option value="{{ f.username }}">{{ f.name }}</option>{% endfor %}
+  </datalist>
+  <button type="submit">Open my dashboard</button>
+  <p class="note">No password needed. <b>Karthik</b> (investment head) sees everything, including daily running costs.
+  <b>Anand</b> (owner) sees the summary. Families enter <b>Family 1</b> to <b>Family {{ families|length }}</b> and see only their own share.</p>
+</form>
+{% else %}
 <form class="login" method="post" action="/login">
   <h2 style="margin-top:0">Sign in</h2>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
@@ -8,4 +22,5 @@
   <button type="submit">Sign in</button>
   <p class="note">Karthik (investment head), Mr Anand (owner) and each family's point of contact have their own login.</p>
 </form>
+{% endif %}
 {% endblock %}

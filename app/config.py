@@ -75,7 +75,7 @@ class Settings:
     openai_api_key: str | None = field(default_factory=lambda: _env("OPENAI_API_KEY"))
     openai_model: str = field(default_factory=lambda: _env("OPENAI_MODEL", "gpt-4o-mini"))
     gemini_api_key: str | None = field(default_factory=lambda: _env("GEMINI_API_KEY"))
-    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-2.5-flash"))
+    gemini_model: str = field(default_factory=lambda: _env("GEMINI_MODEL", "gemini-3.1-flash-lite"))
     anthropic_api_key: str | None = field(default_factory=lambda: _env("ANTHROPIC_API_KEY"))
     anthropic_model: str = field(default_factory=lambda: _env("ANTHROPIC_MODEL", "claude-haiku-5-5"))
     # USD per million tokens. Set these from your provider's current price list.
@@ -116,6 +116,9 @@ class Settings:
     dry_run: bool = field(default_factory=lambda: _bool("DRY_RUN", False))
 
     # Dashboard logins (seeded on first start). Leave empty to get random ones printed to the log.
+    # Open access: the login page shows one-click buttons for every view (no passwords).
+    # Each view still shows only what that role may see; manual job runs are switched off.
+    open_access: bool = field(default_factory=lambda: _bool("OPEN_ACCESS", False))
     karthik_password: str | None = field(default_factory=lambda: _env("KARTHIK_PASSWORD"))
     anand_password: str | None = field(default_factory=lambda: _env("ANAND_PASSWORD"))
     family_password: str | None = field(default_factory=lambda: _env("FAMILY_PASSWORD"))
