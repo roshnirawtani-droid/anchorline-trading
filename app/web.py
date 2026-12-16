@@ -35,7 +35,7 @@ def trade_dict(t: Trade) -> dict:
     an = sig.analysis if sig else None
     cost = (t.entry_price or 0) * (t.initial_qty or 0)
     return {
-        "id": t.id, "ticker": t.ticker, "status": t.status, "qty": t.qty, "initial_qty": t.initial_qty,
+        "id": t.id, "ticker": t.ticker, "company": t.company or "", "status": t.status, "qty": t.qty, "initial_qty": t.initial_qty,
         "entry_price": t.entry_price, "entry_at": t.entry_at, "exit_price": t.exit_price, "exit_at": t.exit_at,
         "deadline_at": t.deadline_at, "exit_reason": t.exit_reason, "realized_pnl": round(t.realized_pnl, 2),
         "return_pct": t.return_pct, "cost": round(cost, 2),

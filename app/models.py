@@ -114,6 +114,7 @@ class Trade(Base):
     signal_id: Mapped[int | None] = mapped_column(ForeignKey("trade_signals.id"), nullable=True, index=True)
     signal: Mapped[TradeSignal | None] = relationship()
     ticker: Mapped[str] = mapped_column(String(12), index=True)
+    company: Mapped[str] = mapped_column(String(200), default="")
     source_key: Mapped[str] = mapped_column(String(160), default="")
     initial_qty: Mapped[int] = mapped_column(Integer, default=0)
     qty: Mapped[int] = mapped_column(Integer, default=0)  # shares still held

@@ -128,7 +128,7 @@ def request_exit(db: Session, client, trade: Trade, reason: str, qty: int | None
     return order
 
 
-def account_fill(db: Session, order: Order, calendar) -> None:
+def account_fill(db: Session, order: Order, calendar, client=None) -> None:
     """Apply a (final or filled) order to its Trade exactly once."""
     if order.accounted:
         return
@@ -172,7 +172,7 @@ def account_fill(db: Session, order: Order, calendar) -> None:
             audit(db, "execution", "position_closed", "trade", trade.id,
                   {"ticker": trade.ticker, "exit_price": trade.exit_price, "pnl": round(trade.realized_pnl, 2),
                    "return_pct": round(trade.return_pct, 3), "reason": trade.exit_reason})
-            learn_from_trade(db, trade)
+            learn_from_trade(db, trade, client)
         else:
             trade.status = "open"  # partial or failed exit; monitor will try again
     else:
@@ -201,7 +201,7 @@ def sync_orders(db: Session, client, calendar) -> dict:
             else:
                 _apply(order, data)
             updated += 1
-        account_fill(db, order, calendar)
+        account_fill(db, order, calendar, client)
     return {"orders_checked": len(live), "updated": updated}
 
 

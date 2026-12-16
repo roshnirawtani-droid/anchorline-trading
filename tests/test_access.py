@@ -132,3 +132,25 @@ def test_confidence_tiers():
     d = evaluate_buy(_ctx(0.65, move_pct=-1.0))                       # medium, market contradicts
     assert not d.approved and d.retryable and "market does not confirm" in d.reasons
     assert not evaluate_buy(_ctx(0.5)).approved                       # low: no trade
+
+
+def test_source_priors_by_kind():
+    from app.services.learning import prior_for
+    assert prior_for("sec/8-k")[0] > prior_for("alpaca/reuters")[0] > prior_for("alpaca/benzinga")[0] > prior_for("alpaca/someblog")[0]
+    assert prior_for("alpaca/business wire")[0] == prior_for("alpaca/bloomberg")[0]
+
+
+def test_learning_judges_the_signal_against_the_market():
+    from datetime import datetime
+    from app.services.learning import market_return_pct, compute_trust
+
+    class Bench:
+        def bars(self, symbol, start, limit=1):
+            return [{"c": 100.0 if start.hour == 15 else 108.0}]
+
+    t0, t1 = datetime(2026, 12, 16, 15, 0), datetime(2026, 12, 17, 16, 0)
+    assert round(market_return_pct(Bench(), t0, t1), 2) == 8.0
+    # a +5% trade while the market rose 8% was not a useful signal: trust goes down, not up
+    assert compute_trust(0, 1, 5.0 - 8.0, prior=0.6) < 0.6
+    # one result moves trust only a little (smoothed over several trades)
+    assert compute_trust(1, 1, 3.0, prior=0.5) - 0.5 < 0.15

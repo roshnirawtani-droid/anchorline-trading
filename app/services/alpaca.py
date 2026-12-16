@@ -115,6 +115,12 @@ class AlpacaClient:
         out = self._req(self.data, "GET", "/v2/stocks/snapshots", params={"symbols": ",".join(symbols), "feed": self.feed})
         return out or {}
 
+    def bars(self, symbol: str, start: datetime, limit: int = 1, timeframe: str = "1Min") -> list[dict]:
+        params = {"timeframe": timeframe, "limit": limit, "feed": self.feed, "adjustment": "raw",
+                  "start": start.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")}
+        out = self._req(self.data, "GET", f"/v2/stocks/{symbol}/bars", params=params)
+        return (out or {}).get("bars") or []
+
     def news(self, start: datetime, limit: int = 50, page_token: str | None = None) -> dict:
         params: dict[str, Any] = {
             "start": start.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z"),

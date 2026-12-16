@@ -73,14 +73,14 @@ def test_holding_deadline_forces_exit(db, fake):
 
 def test_losing_source_loses_trust(db, fake):
     cal = calendar(fake)
-    store_articles(db, [article("1", source="shadywire")])
+    store_articles(db, [article("1", source="benzinga")])
     run_analysis_cycle(db)
     run_trading_cycle(db, fake, cal)
     sync_orders(db, fake, cal)
     fake.prices["AAPL"] = 190.0  # -5% -> stop-loss
     monitor_positions(db, fake)
     sync_orders(db, fake, cal)
-    assert db.get(SourcePerformance, "alpaca/shadywire").trust < 0.5
+    assert db.get(SourcePerformance, "alpaca/benzinga").trust < 0.5
 
 
 def test_timeout_does_not_double_submit(db, fake):

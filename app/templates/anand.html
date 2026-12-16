@@ -14,7 +14,7 @@
 <h2>Most recent completed trades</h2>
 <div class="card"><table>
 <tr><th>Stock</th><th>Sold</th><th class="num">Gain / loss</th><th class="num">Return</th><th>Bought because of</th></tr>
-{% for t in recent %}<tr><td><b>{{ t.ticker }}</b></td><td>{{ t.exit_at|ny }}</td><td class="num">{{ t.realized_pnl|money }}</td><td class="num">{{ t.return_pct|pct }}</td>
+{% for t in recent %}<tr><td><b>{{ t.ticker }}</b>{% if t.company %}<br><span class="note">{{ t.company[:40] }}</span>{% endif %}</td><td>{{ t.exit_at|ny }}</td><td class="num">{{ t.realized_pnl|money }}</td><td class="num">{{ t.return_pct|pct }}</td>
 <td>{% if t.news %}<a href="{{ t.news.url }}" target="_blank" rel="noopener">{{ t.news.headline[:100] }}</a>{% endif %}</td></tr>
 {% else %}<tr><td colspan="5" class="note">No completed trades yet.</td></tr>{% endfor %}
 </table></div>

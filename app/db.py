@@ -61,7 +61,22 @@ def init_db() -> None:
     if engine is None:
         configure_engine()
     Base.metadata.create_all(engine)
+    _add_missing_columns()
     _ready = True
+
+
+def _add_missing_columns() -> None:
+    """Tiny forward-only migration for columns added after the first deploy."""
+    from sqlalchemy import inspect, text
+
+    wanted = {"trades": {"company": "VARCHAR(200) DEFAULT ''"}}
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table, cols in wanted.items():
+            have = {c["name"] for c in insp.get_columns(table)}
+            for name, ddl in cols.items():
+                if name not in have:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 def ensure_ready() -> None:

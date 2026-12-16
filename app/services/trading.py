@@ -73,6 +73,7 @@ def run_trading_cycle(db: Session, client, calendar, now: datetime | None = None
     tickers = sorted({s.ticker for s in sigs})
     snaps = client.snapshots(tickers) if tickers else {}
     asset_cache: dict[str, bool] = {}
+    names: dict[str, str] = {}
     try:
         deadline_if_opened = calendar.holding_deadline(now, rules["max_holding_days"])
     except ValueError:
@@ -88,6 +89,7 @@ def run_trading_cycle(db: Session, client, calendar, now: datetime | None = None
             continue
         if sig.ticker not in asset_cache:
             asset = client.get_asset(sig.ticker)
+            names[sig.ticker] = (asset or {}).get("name") or ""
             asset_cache[sig.ticker] = bool(asset and asset.get("tradable") and asset.get("status") == "active" and asset.get("class", "us_equity") == "us_equity")
         price, move = snapshot_price(snaps.get(sig.ticker))
         ctx = RiskContext(
@@ -108,7 +110,9 @@ def run_trading_cycle(db: Session, client, calendar, now: datetime | None = None
         if dec.approved:
             sig.status, sig.approved_qty, sig.rejection_reasons = "approved", dec.qty, ""
             audit(db, "risk", "signal_approved", "signal", sig.id, {"ticker": sig.ticker, "qty": dec.qty, "notional": round(dec.notional, 2)})
-            open_entry(db, client, sig, dec.qty)
+            trade = open_entry(db, client, sig, dec.qty)
+            if trade is not None:
+                trade.company = names.get(sig.ticker, "")[:200]
             if sig.status == "executed":
                 pending_buy += dec.notional
                 pending_tickers.add(sig.ticker)
