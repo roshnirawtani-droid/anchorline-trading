@@ -96,3 +96,17 @@ def test_open_access_family_number_forms(open_client):
         assert open_client.post("/login/open", data={"username": name}, follow_redirects=False).status_code == 303, name
         assert open_client.get("/api/family/me").json()["family"]["id"] == fid
     assert open_client.post("/login/open", data={"username": "family 15"}).status_code == 404
+
+
+def test_unauthorised_mail_content_is_not_kept():
+    from app.db import SessionLocal
+    from app.services.instructions import process_message
+    db = SessionLocal()
+    try:
+        log = process_message(db, {"message_id": "<private-1@x>", "from_addr": "friend@example.com",
+                                   "subject": "Your security code: 123456", "body": "secret", "auth_results": []})
+        assert log.status == "ignored"
+        assert "123456" not in log.subject and log.body == ""
+    finally:
+        db.rollback()
+        db.close()

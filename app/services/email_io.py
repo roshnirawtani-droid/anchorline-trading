@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import email
+from datetime import datetime, timedelta
 import imaplib
 import smtplib
 import ssl
@@ -128,19 +129,36 @@ def parse_message(raw: bytes) -> dict:
 
 
 def fetch_unseen(limit: int = 25) -> list[dict]:
+    """Return recent unread messages without exposing the owner's private mail.
+
+    Only headers are read first (BODY.PEEK leaves the message unread). Messages from an
+    authorised sender are then read in full and marked as read. Anything else stays unread
+    in the mailbox and comes back with its subject and body blanked, so only the sender
+    and the fact that it was ignored are recorded.
+    """
     s = config.settings
     if not s.email_configured:
         return []
     out = []
+    since = (datetime.utcnow() - timedelta(days=1)).strftime("%d-%b-%Y")
+    allowed = set(s.authorized_senders)
     with imaplib.IMAP4_SSL(s.imap_host) as imap:
         imap.login(s.email_address, s.email_password)
         imap.select("INBOX")
-        status, data = imap.search(None, "UNSEEN")
+        status, data = imap.search(None, "UNSEEN", "SINCE", since)
         if status != "OK":
             return []
-        ids = data[0].split()[-limit:]
-        for num in ids:
-            status, msg_data = imap.fetch(num, "(RFC822)")  # marks the message as read
-            if status == "OK" and msg_data and isinstance(msg_data[0], tuple):
-                out.append(parse_message(msg_data[0][1]))
+        for num in data[0].split()[-limit:]:
+            status, head = imap.fetch(num, "(BODY.PEEK[HEADER])")
+            if status != "OK" or not head or not isinstance(head[0], tuple):
+                continue
+            meta = parse_message(head[0][1])
+            if meta["from_addr"] not in allowed:
+                meta.update(subject="", body="")
+                out.append(meta)
+                continue
+            status, full = imap.fetch(num, "(BODY.PEEK[])")
+            if status == "OK" and full and isinstance(full[0], tuple):
+                out.append(parse_message(full[0][1]))
+                imap.store(num, "+FLAGS", "\\Seen")
     return out

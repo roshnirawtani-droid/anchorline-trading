@@ -236,6 +236,8 @@ def process_message(db: Session, msg: dict) -> EmailLog:
     if not ok:
         unauth = msg.get("from_addr", "") not in config.settings.authorized_senders
         log.status, log.kind, log.result = ("ignored" if unauth else "rejected"), "other", {"reason": why}
+        if unauth:  # never keep the content of someone else's mail in the shared dashboard
+            log.subject, log.body = "(hidden: not from an authorised sender)", ""
         audit(db, "email", "email_not_authorised", "email", log.id, {"from": log.from_addr, "reason": why}, level="warning")
         return log
 
