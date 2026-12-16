@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Anchorline AI Pilot{% endblock %}
+{% block content_noauth %}
+<div class="login">
+  <div class="brand"><span class="mark">A</span> Anchorline Capital</div>
+  <p class="note" style="margin:0">Error {{ status }}</p>
+  <h2>{{ title }}</h2>
+  <p class="note">{{ message }}</p>
+  <div class="chips"><a class="pill lime" href="/">Go to my dashboard</a><a class="pill" href="/logout">Log in as someone else</a></div>
+</div>
+{% endblock %}

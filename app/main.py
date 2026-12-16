@@ -8,13 +8,14 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import config
 from app.auth import NotLoggedIn
 from app.db import init_db, session_scope
 from app.seed import seed
-from app.web import router
+from app.web import router, templates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -47,6 +48,19 @@ def create_app() -> FastAPI:
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": "Not logged in"}, status_code=401)
         return RedirectResponse("/login", status_code=303)
+
+    titles = {403: "This page isn't yours", 404: "Page not found"}
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_error(request: Request, exc: StarletteHTTPException):
+        # Browsers get a themed page; the API and scripts keep plain JSON.
+        wants_html = "text/html" in request.headers.get("accept", "")
+        if request.url.path.startswith("/api/") or not wants_html:
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+        message = exc.detail if exc.status_code != 404 or exc.detail != "Not Found" else "That address doesn't exist."
+        return templates.TemplateResponse(request, "error.html", {
+            "status": exc.status_code, "title": titles.get(exc.status_code, "Something went wrong"), "message": message,
+        }, status_code=exc.status_code)
 
     return app
 
